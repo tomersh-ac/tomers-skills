@@ -36,9 +36,7 @@ echo "✓ Scripts updated"
 
 # ── Restore Spotify setting ────────────────────────────────────────────────────
 if [ -n "$SPOTIFY_URI" ]; then
-    sed -i '' \
-        "s|play_spotify() { osascript -e 'tell application \"Spotify\" to play' .*|play_spotify() { osascript -e 'tell application \"Spotify\" to play track \"$SPOTIFY_URI\"' \&>/dev/null || true; }|" \
-        "$SCRIPTS_DIR/daemon.sh"
+    sed -i '' "s|spotify:track:[A-Za-z0-9]*|$SPOTIFY_URI|" "$SCRIPTS_DIR/daemon.sh"
     echo "✓ Spotify track restored"
 fi
 

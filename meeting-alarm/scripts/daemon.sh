@@ -25,7 +25,15 @@ notify() {
 
 show_overlay() { touch "$HOME/.claude/scripts/meeting_alarm/overlay_trigger"; }
 
-play_spotify() { osascript -e 'tell application "Spotify" to play track "spotify:track:2zYzyRzz6pRmhPzyfMEC8s"' &>/dev/null || true; }
+screen_locked() { ioreg -n Root -d1 2>/dev/null | grep -qE '"(IOConsoleLocked|CGSSessionScreenIsLocked)" ?= ?Yes'; }
+
+play_spotify() {
+    if screen_locked; then
+        log "INFO Screen is locked — skipping Spotify"
+        return
+    fi
+    osascript -e 'tell application "Spotify" to play track "spotify:track:2zYzyRzz6pRmhPzyfMEC8s"' &>/dev/null || true
+}
 
 trim_alerted() {
     local lines; lines=$(wc -l < "$ALERTED_FILE" 2>/dev/null || echo 0)
