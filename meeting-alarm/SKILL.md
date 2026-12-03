@@ -9,10 +9,10 @@ description: >
 
 # Meeting Alarm Skill
 
-Monitors macOS Calendar and fires 3 alerts when a meeting is 3 minutes away:
+Monitors macOS Calendar and fires 3 alerts when a timed meeting starts within the next 3 minutes (the daemon polls every 30 seconds, so an alert normally lands 2–3 minutes before the start; if the daemon or Calendar was down, it can land later, at 1 minute or less). All-day events are ignored. Each meeting alerts once:
 1. **Red gradient flash** — edges of the screen pulse red for 10 seconds
 2. **macOS notification** — with sound, shows the meeting name and time remaining
-3. **Spotify** — plays a chosen track (optional)
+3. **Spotify** — plays a chosen track (optional; skipped while the screen is locked)
 
 Works entirely through macOS built-in apps. No Google Cloud account, no API keys, no Python packages. Both background services auto-start on login — nothing to maintain.
 
@@ -159,9 +159,9 @@ If the plist files don't exist, tell the user to run `/meeting-alarm setup` firs
 Change the Spotify track.
 
 1. Extract the track ID: `https://open.spotify.com/track/TRACK_ID?...` → `TRACK_ID`
-2. Update `play_spotify` in `~/.claude/scripts/meeting_alarm/daemon.sh`:
+2. Replace the track ID in `~/.claude/scripts/meeting_alarm/daemon.sh` (keeps the rest of `play_spotify`, including the screen-lock check, intact):
    ```bash
-   play_spotify() { osascript -e 'tell application "Spotify" to play track "spotify:track:TRACK_ID"' &>/dev/null || true; }
+   sed -i '' "s|spotify:track:[A-Za-z0-9]*|spotify:track:TRACK_ID|" ~/.claude/scripts/meeting_alarm/daemon.sh
    ```
 3. Reload the daemon:
    ```bash
@@ -173,6 +173,8 @@ Change the Spotify track.
 ---
 
 ## Troubleshooting
+
+**No alarms and the log says "Calendar app is not running"**: the daemon only reads Calendar while Calendar.app is open. Open Calendar once after login (adding it to Login Items works well); turning the alarm on from the menu bar icon also opens it. The menu bar icon keeps running either way.
 
 **Calendar permission denied**: System Settings → Privacy & Security → Calendars → enable `bash`.
 

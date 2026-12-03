@@ -18,9 +18,10 @@ cleanup() { log "INFO Daemon stopping"; rm -f "$PID_FILE"; exit 0; }
 trap cleanup SIGTERM SIGINT
 
 notify() {
-    local summary="$1" mins="$2"
-    local safe="${summary//\"/\\\"}"
-    osascript -e "display notification \"${safe} starts in ${mins} minute(s)!\" with title \"Meeting Alert\" sound name \"Ping\""
+    # Pass title/minutes as argv so quotes, backslashes or newlines in a meeting title can't break the script
+    osascript -e 'on run argv' \
+        -e 'display notification ((item 1 of argv) & " starts in " & (item 2 of argv) & " minute(s)!") with title "Meeting Alert" sound name "Ping"' \
+        -e 'end run' -- "$1" "$2"
 }
 
 show_overlay() { touch "$HOME/.claude/scripts/meeting_alarm/overlay_trigger"; }
@@ -80,7 +81,7 @@ tell application "Calendar"
     set resultText to ""
     repeat with cal in calendars
         try
-            set calEvents to (events of cal whose start date >= theDate and start date <= nearFuture)
+            set calEvents to (events of cal whose start date >= theDate and start date <= nearFuture and allday event is false)
             repeat with ev in calEvents
                 set secUntil to ((start date of ev) - theDate) as integer
                 set startKey to (start date of ev) as string
@@ -94,7 +95,8 @@ end tell
 APPLESCRIPT
 )
 
-    EVENT_COUNT=$(echo "$EVENTS" | grep -c "||" 2>/dev/null || echo 0)
+    EVENT_COUNT=$(echo "$EVENTS" | grep -c "||" 2>/dev/null || true)
+    EVENT_COUNT=${EVENT_COUNT:-0}
     log "INFO Polled — ${EVENT_COUNT} event(s) in ${ALERT_WINDOW}-min window"
 
     if [ -n "$EVENTS" ]; then

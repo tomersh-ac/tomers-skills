@@ -35,12 +35,10 @@ cp "$SKILL_DIR/daemon.sh" "$SCRIPTS_DIR/daemon.sh"
 chmod +x "$SCRIPTS_DIR/daemon.sh"
 
 if [ -n "$SPOTIFY_TRACK_ID" ]; then
-    sed -i '' \
-        "s|play_spotify() { osascript -e 'tell application \"Spotify\" to play' .*|play_spotify() { osascript -e 'tell application \"Spotify\" to play track \"spotify:track:${SPOTIFY_TRACK_ID}\"' \&>/dev/null || true; }|" \
-        "$SCRIPTS_DIR/daemon.sh"
+    sed -i '' "s|spotify:track:[A-Za-z0-9]*|spotify:track:${SPOTIFY_TRACK_ID}|" "$SCRIPTS_DIR/daemon.sh"
     echo "✓ Spotify track configured: spotify:track:$SPOTIFY_TRACK_ID"
 else
-    echo "✓ daemon.sh installed (will resume whatever is playing in Spotify)"
+    echo "✓ daemon.sh installed (plays the default track; change it with /meeting-alarm spotify <URL>)"
 fi
 
 # ── 4. Compile Swift overlay helper ──────────────────────────────────────────

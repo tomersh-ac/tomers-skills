@@ -9,8 +9,7 @@ let strips = 14
 
 // ── Overlay ───────────────────────────────────────────────────────────────────
 
-func showOverlay() {
-    guard let screen = NSScreen.main else { return }
+func makePanel(for screen: NSScreen) -> (NSPanel, CALayer)? {
     let frame = screen.frame
     let W = frame.width, H = frame.height
 
@@ -27,9 +26,9 @@ func showOverlay() {
     panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
     panel.backgroundColor = .clear
 
-    guard let view = panel.contentView else { return }
+    guard let view = panel.contentView else { return nil }
     view.wantsLayer = true
-    guard let root = view.layer else { return }
+    guard let root = view.layer else { return nil }
 
     let sw = depth / CGFloat(strips)
     for i in 0..<strips {
@@ -45,15 +44,29 @@ func showOverlay() {
         addLayer(fi*sw,       0,           sw, H)
         addLayer(W-(fi+1)*sw, 0,           sw, H)
     }
+    return (panel, root)
+}
 
-    panel.orderFrontRegardless()
+// Flashes the red border on every connected display
+func showOverlay() {
+    let panels = NSScreen.screens.compactMap { makePanel(for: $0) }
+    if panels.isEmpty { return }
+    panels.forEach { $0.0.orderFrontRegardless() }
 
     var tick = 0
     Timer.scheduledTimer(withTimeInterval: 0.15, repeats: true) { timer in
-        root.sublayers?.forEach { $0.opacity = tick % 2 == 0 ? 1.0 : 0.0 }
+        panels.forEach { _, root in
+            root.sublayers?.forEach { $0.opacity = tick % 2 == 0 ? 1.0 : 0.0 }
+        }
         tick += 1
-        if tick >= 67 { timer.invalidate(); panel.orderOut(nil) }
+        if tick >= 67 { timer.invalidate(); panels.forEach { $0.0.orderOut(nil) } }
     }
+}
+
+// Same lock check the daemon uses before playing Spotify
+func isScreenLocked() -> Bool {
+    guard let dict = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
+    return (dict["CGSSessionScreenIsLocked"] as? Bool) ?? false
 }
 
 // ── Menu bar ──────────────────────────────────────────────────────────────────
@@ -135,6 +148,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             task.launchPath = "/usr/bin/osascript"
             task.arguments = ["-e", "display notification \"Test — alarm is working!\" with title \"Meeting Alert\" sound name \"Ping\""]
             try? task.run(); task.waitUntilExit()
+
+            // Match the daemon: no music while the screen is locked
+            if isScreenLocked() { return }
 
             let spotify = Process()
             spotify.launchPath = "/usr/bin/osascript"
